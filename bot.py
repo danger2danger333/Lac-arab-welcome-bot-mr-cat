@@ -9,25 +9,23 @@ TOKEN = os.getenv("DISCORD_TOKEN")
 WELCOME_CHANNEL_ID = 882622200442679347
 BACKGROUND_PATH = "IMG_20261208_172118.jpg"
 
-# نص الوصف الذي يظهر فوق اسم العضو داخل المساحة الحمراء
+# الوصف الذي يظهر فوق اسم العضو داخل البطاقة
 WELCOME_SUBTITLE = "اهلا فيك في عرب كارد"
 
-# ألوان متناسقة مع الخلفية (أحمر، بنفسجي/أزرق داكن، أبيض، وحدود سوداء)
-SUBTITLE_COLOR = (20, 20, 28, 255)
-USERNAME_COLOR = (52, 24, 138, 255)
-OUTLINE_COLOR = (12, 12, 16, 255)
+# ألوان واضحة ومتناسقة مع الخلفية
+SUBTITLE_COLOR = (255, 255, 255, 255)
+USERNAME_COLOR = (255, 230, 60, 255)
+OUTLINE_COLOR = (15, 15, 20, 255)
 
 
 def fix_arabic(text: str) -> str:
-    """يعالج الكلمات العربية للعرض الصحيح في Pillow عند توفر مكتبة reshaper/bidi."""
     if not re.search(r"[\u0600-\u06FF]", text):
         return text
     try:
         import arabic_reshaper
         from bidi.algorithm import get_display
 
-        reshaped = arabic_reshaper.reshape(text)
-        return get_display(reshaped)
+        return get_display(arabic_reshaper.reshape(text))
     except Exception:
         return text
 
@@ -48,7 +46,7 @@ def load_font(size: int, bold: bool = True) -> ImageFont.ImageFont:
     return ImageFont.load_default()
 
 
-def draw_text_with_outline(
+def draw_text_outlined(
     draw: ImageDraw.ImageDraw,
     xy: tuple[float, float],
     text: str,
@@ -72,7 +70,7 @@ def make_welcome_image(avatar_bytes: bytes, username: str) -> io.BytesIO:
     bg = Image.open(BACKGROUND_PATH).convert("RGBA")
     w, h = bg.size
 
-    # 1) وضع صورة العضو مكان شعار الديسكورد الدائري على اليسار
+    # صورة العضو داخل الدائرة اليسرى كما ضبطت الآن
     avatar_size = int(min(w, h) * 0.34)
     avatar = Image.open(io.BytesIO(avatar_bytes)).convert("RGBA")
     avatar = ImageOps.fit(
@@ -88,62 +86,44 @@ def make_welcome_image(avatar_bytes: bytes, username: str) -> io.BytesIO:
     circular_avatar = Image.new("RGBA", (avatar_size, avatar_size), (0, 0, 0, 0))
     circular_avatar.paste(avatar, (0, 0), mask)
 
-    # إحداثيات مركز الدائرة داخل المستطيل الأحمر في الخلفية
     avatar_x = int(w * 0.045)
     avatar_y = int(h * 0.345)
     bg.paste(circular_avatar, (avatar_x, avatar_y), circular_avatar)
 
-    # 2) رسم الوصف فوق الاسم داخل المساحة الحمراء
     draw = ImageDraw.Draw(bg)
-    text_area_x = avatar_x + avatar_size + int(w * 0.035)
-    max_text_width = max(int(w * 0.48), (w - int(w * 0.04)) - text_area_x)
+    text_x = avatar_x + avatar_size + int(w * 0.03)
+    max_width = max(int(w * 0.45), (w - int(w * 0.03)) - text_x)
 
-    subtitle_size = max(24, int(h * 0.042))
-    subtitle_font = load_font(subtitle_size, bold=True)
-    subtitle_text = fix_arabic(WELCOME_SUBTITLE)
+    # الوصف فوق الاسم
+    sub_size = max(24, int(h * 0.04))
+    sub_font = load_font(sub_size, bold=True)
+    sub_text = fix_arabic(WELCOME_SUBTITLE)
 
-    while subtitle_size > 16:
-        bbox = draw.textbbox((0, 0), subtitle_text, font=subtitle_font)
-        if (bbox[2] - bbox[0]) <= max_text_width:
+    while sub_size > 16:
+        bbox = draw.textbbox((0, 0), sub_text, font=sub_font)
+        if (bbox[2] - bbox[0]) <= max_width:
             break
-        subtitle_size -= 2
-        subtitle_font = load_font(subtitle_size, bold=True)
+        sub_size -= 2
+        sub_font = load_font(sub_size, bold=True)
 
-    subtitle_y = int(h * 0.39)
-    draw_text_with_outline(
-        draw,
-        (text_area_x, subtitle_y),
-        subtitle_text,
-        font=subtitle_font,
-        fill=SUBTITLE_COLOR,
-        outline=(255, 255, 255, 90),
-        radius=1,
-    )
+    sub_y = int(h * 0.40)
+    draw_text_outlined(draw, (text_x, sub_y), sub_text, font=sub_font, fill=SUBTITLE_COLOR, radius=2)
 
-    # 3) رسم اسم العضو بحجم كبير وواضح تحت الوصف مباشرة
-    name_size = max(36, int(h * 0.072))
+    # اسم العضو بحجم واضح ومقروء تحت الوصف
+    name_size = max(34, int(h * 0.062))
     name_font = load_font(name_size, bold=True)
-    display_name = fix_arabic(username)
+    name_text = fix_arabic(username)
 
     while name_size > 20:
-        bbox = draw.textbbox((0, 0), display_name, font=name_font)
-        if (bbox[2] - bbox[0]) <= max_text_width:
+        bbox = draw.textbbox((0, 0), name_text, font=name_font)
+        if (bbox[2] - bbox[0]) <= max_width:
             break
         name_size -= 2
         name_font = load_font(name_size, bold=True)
 
-    sub_bbox = draw.textbbox((text_area_x, subtitle_y), subtitle_text, font=subtitle_font)
-    name_y = sub_bbox[3] + int(h * 0.022)
-
-    draw_text_with_outline(
-        draw,
-        (text_area_x, name_y),
-        display_name,
-        font=name_font,
-        fill=USERNAME_COLOR,
-        outline=OUTLINE_COLOR,
-        radius=max(2, int(name_size * 0.05)),
-    )
+    sub_bbox = draw.textbbox((text_x, sub_y), sub_text, font=sub_font)
+    name_y = sub_bbox[3] + int(h * 0.02)
+    draw_text_outlined(draw, (text_x, name_y), name_text, font=name_font, fill=USERNAME_COLOR, radius=3)
 
     output = io.BytesIO()
     bg.save(output, format="PNG")
@@ -174,11 +154,11 @@ async def on_member_join(member: discord.Member):
 
     file = discord.File(fp=img_buffer, filename="welcome.png")
     welcome_message = (
-        f"مرحباً بك يا {member.mention} في سيرفرنا **LAC | البطاقة العربية الأسطورية**!\n"
-        f"أنت العضو رقم **{member.guild.member_count}** في السيرفر — نتمنى لك وقتاً ممتعاً وزيارة مميزة معنا."
+        f"مرحبا بك يا {member.mention} في سيرفرنا {member.guild.name} الاسطوري "
+        f"و انت هو الرقم {member.guild.member_count} من اعضاء السيرفر "
+        f"نتمنى لك وقتا ممتعا و زيارة ممتعة لك هنا 🔥!"
     )
     await channel.send(content=welcome_message, file=file)
 
 
 bot.run(TOKEN)
-    
