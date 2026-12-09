@@ -1,6 +1,5 @@
 import io
 import os
-import re
 import discord
 from discord.ext import commands
 from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -9,32 +8,14 @@ TOKEN = os.getenv("DISCORD_TOKEN")
 WELCOME_CHANNEL_ID = 882622200442679347
 BACKGROUND_PATH = "IMG_20261208_172118.jpg"
 
-# الوصف الذي يظهر فوق اسم العضو داخل البطاقة
-WELCOME_SUBTITLE = "اهلا فيك في عرب كارد"
-
 # ألوان واضحة ومتناسقة مع الخلفية
-SUBTITLE_COLOR = (255, 255, 255, 255)
 USERNAME_COLOR = (255, 230, 60, 255)
 OUTLINE_COLOR = (12, 12, 18, 255)
 
 
-def fix_arabic(text: str) -> str:
-    if not re.search(r"[\u0600-\u06FF]", text):
-        return text
-    try:
-        import arabic_reshaper
-        from bidi.algorithm import get_display
-
-        return get_display(arabic_reshaper.reshape(text))
-    except Exception:
-        return text
-
-
 def get_font_or_fallback(size: int, bold: bool = True) -> tuple[ImageFont.ImageFont, bool]:
-    """يرجع (الخط، هل_هو_خط_حقيقي_قابل_للتكبير)."""
     candidates = [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf" if bold else "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
         "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
         "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf",
         "arial.ttf",
@@ -58,7 +39,6 @@ def draw_scaled_text(
     outline: tuple[int, int, int, int] = OUTLINE_COLOR,
     bold: bool = True,
 ) -> tuple[int, int, int, int]:
-    """يرسم نصاً بحجم كبير وواضح حتى لو لم تتوفر خطوط TTF على النظام، ويرجع حدوده (x1, y1, x2, y2)."""
     font, is_truetype = get_font_or_fallback(target_height, bold=bold)
     tmp_draw = ImageDraw.Draw(bg)
 
@@ -83,7 +63,6 @@ def draw_scaled_text(
         tmp_draw.text((x, y), text, font=cur_font, fill=fill)
         return tmp_draw.textbbox((x, y), text, font=cur_font)
 
-    # حل احتياطي إذا كان النظام يستخدم خط default الصغير: نرسمه ثم نكبره بحدة عالية
     base_bbox = tmp_draw.textbbox((0, 0), text, font=font)
     bw = max(1, base_bbox[2] - base_bbox[0])
     bh = max(1, base_bbox[3] - base_bbox[1])
@@ -101,7 +80,6 @@ def draw_scaled_text(
     new_h = max(1, int(patch.height * scale))
     scaled = patch.resize((new_w, new_h), Image.Resampling.NEAREST)
 
-    # إنشاء طبقة الحدود السوداء وطبقة اللون الأساسي
     alpha = scaled.split()[3]
     outline_layer = Image.new("RGBA", (new_w, new_h), outline)
     fill_layer = Image.new("RGBA", (new_w, new_h), fill)
@@ -123,8 +101,8 @@ def make_welcome_image(avatar_bytes: bytes, username: str) -> io.BytesIO:
     bg = Image.open(BACKGROUND_PATH).convert("RGBA")
     w, h = bg.size
 
-    # 1) صورة العضو: شوي يسار، شوي فوق، وحجم أكبر
-    avatar_size = int(min(w, h) * 0.37)
+    # 1) صورة العضو: يسار، شوي فوق، وحجم أكبر لتملأ الدائرة
+    avatar_size = int(min(w, h) * 0.39)
     avatar = Image.open(io.BytesIO(avatar_bytes)).convert("RGBA")
     avatar = ImageOps.fit(
         avatar,
@@ -139,34 +117,20 @@ def make_welcome_image(avatar_bytes: bytes, username: str) -> io.BytesIO:
     circular_avatar = Image.new("RGBA", (avatar_size, avatar_size), (0, 0, 0, 0))
     circular_avatar.paste(avatar, (0, 0), mask)
 
-    avatar_x = int(w * 0.025)
-    avatar_y = int(h * 0.33)
+    avatar_x = int(w * 0.015)
+    avatar_y = int(h * 0.315)
     bg.paste(circular_avatar, (avatar_x, avatar_y), circular_avatar)
 
-    # 2) الوصف فوق الاسم + الاسم يسار مرة وتكبير شنيع
-    text_x = avatar_x + avatar_size + int(w * 0.012)
-    max_width = max(int(w * 0.48), (w - int(w * 0.02)) - text_x)
+    # 2) اسم الحساب: يسار أكثر وحجم كبير وواضح داخل المساحة الحمراء
+    text_x = avatar_x + avatar_size + int(w * 0.005)
+    max_width = max(int(w * 0.50), (w - int(w * 0.015)) - text_x)
+    name_y = int(h * 0.43)
 
-    sub_text = fix_arabic(WELCOME_SUBTITLE)
-    sub_y = int(h * 0.37)
-    sub_box = draw_scaled_text(
-        bg,
-        (text_x, sub_y),
-        sub_text,
-        target_height=max(26, int(h * 0.045)),
-        max_width=max_width,
-        fill=SUBTITLE_COLOR,
-        outline=OUTLINE_COLOR,
-        bold=True,
-    )
-
-    name_text = fix_arabic(username)
-    name_y = sub_box[3] + int(h * 0.015)
     draw_scaled_text(
         bg,
         (text_x, name_y),
-        name_text,
-        target_height=max(56, int(h * 0.115)),
+        username,
+        target_height=max(60, int(h * 0.125)),
         max_width=max_width,
         fill=USERNAME_COLOR,
         outline=OUTLINE_COLOR,
