@@ -13,7 +13,7 @@ BACKGROUND_PATH = "IMG_20261208_172118.jpg"
 USERNAME_COLOR = (255, 230, 60, 255)
 OUTLINE_COLOR = (12, 12, 18, 255)
 
-# لمنع إرسال الترحيب لنفس العضو مرتين خلال 15 ثانية
+# لمنع إرسال الترحيب لنفس العضو مرتين خلال 20 ثانية
 recent_welcomes: dict[int, float] = {}
 
 
@@ -126,15 +126,15 @@ def make_welcome_image(avatar_bytes: bytes, username: str) -> io.BytesIO:
     bg.paste(circular_avatar, (avatar_x, avatar_y), circular_avatar)
 
     # 2) اسم الحساب: يمين أكثر داخل المساحة الحمراء
-    text_x = avatar_x + avatar_size + int(w * 0.035)
-    max_width = max(int(w * 0.45), (w - int(w * 0.02)) - text_x)
+    text_x = int(w * 0.43)
+    max_width = max(int(w * 0.35), int(w * 0.96) - text_x)
     name_y = int(h * 0.43)
 
     draw_scaled_text(
         bg,
         (text_x, name_y),
         username,
-        target_height=max(60, int(h * 0.125)),
+        target_height=max(56, int(h * 0.115)),
         max_width=max_width,
         fill=USERNAME_COLOR,
         outline=OUTLINE_COLOR,
@@ -162,7 +162,7 @@ async def on_ready():
 async def on_member_join(member: discord.Member):
     now = time.monotonic()
     last_time = recent_welcomes.get(member.id, 0.0)
-    if now - last_time < 15.0:
+    if now - last_time < 20.0:
         return
     recent_welcomes[member.id] = now
 
