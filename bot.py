@@ -19,14 +19,19 @@ def make_welcome_image(avatar_bytes: bytes, username: str) -> io.BytesIO:
 
     avatar_size = 240
     avatar = Image.open(io.BytesIO(avatar_bytes)).convert("RGBA")
-    avatar = avatar.resize((avatar_size, avatar_size), Image.Resampling.LANCZOS)
+    avatar = ImageOps.fit(
+        avatar,
+        (avatar_size, avatar_size),
+        method=Image.Resampling.LANCZOS,
+        centering=(0.5, 0.5),
+    )
 
     mask = Image.new("L", (avatar_size, avatar_size), 0)
     draw_mask = ImageDraw.Draw(mask)
     draw_mask.ellipse((0, 0, avatar_size, avatar_size), fill=255)
 
-    circular_avatar = ImageOps.fit(avatar, (avatar_size, avatar_size), centering=(0.5, 0.5))
-    circular_avatar.putalpha(mask)
+    circular_avatar = Image.new("RGBA", (avatar_size, avatar_size), (0, 0, 0, 0))
+    circular_avatar.paste(avatar, (0, 0), mask)
 
     avatar_x = 95
     avatar_y = 335
@@ -61,14 +66,13 @@ async def on_member_join(member: discord.Member):
 
     avatar_asset = member.display_avatar.with_size(512)
     avatar_bytes = await avatar_asset.read()
-
     img_buffer = make_welcome_image(avatar_bytes, member.display_name)
 
     file = discord.File(fp=img_buffer, filename="welcome.png")
     welcome_message = (
-        f"مرحبا بك يا {member.mention} في سيرفرنا LAC | Arab Card الاسطوري "
-        f"و انت هو الرقم {member.guild.member_count} من اعضاء السيرفر "
-        f"نتمنى لك وقتا ممتعا و زيارة ممتعة لك هنا 🔥!"
+        f"مرحباً بك يا {member.mention} | البطاقة العربية الأسطورية LAC في سيرفرنا "
+        f"وانتهى الرقم {member.guild.member_count} من أعضاء السيرفر «{member.guild.member_count}» "
+        f"! نتمنى لك وقتاً ممتعاً و زيارة ممتعة لك هنا"
     )
     await channel.send(content=welcome_message, file=file)
 
