@@ -105,7 +105,7 @@ def make_welcome_image(avatar_bytes: bytes, username: str) -> io.BytesIO:
     bg = Image.open(BACKGROUND_PATH).convert("RGBA")
     w, h = bg.size
 
-    # 1) صورة العضو داخل الدائرة
+    # 1) صورة العضو: مزاحة لليمين أكثر
     avatar_size = int(min(w, h) * 0.365)
     avatar = Image.open(io.BytesIO(avatar_bytes)).convert("RGBA")
     avatar = ImageOps.fit(
@@ -121,13 +121,13 @@ def make_welcome_image(avatar_bytes: bytes, username: str) -> io.BytesIO:
     circular_avatar = Image.new("RGBA", (avatar_size, avatar_size), (0, 0, 0, 0))
     circular_avatar.paste(avatar, (0, 0), mask)
 
-    avatar_x = int(w * 0.002)
+    avatar_x = int(w * 0.055)
     avatar_y = int(h * 0.305)
     bg.paste(circular_avatar, (avatar_x, avatar_y), circular_avatar)
 
-    # 2) اسم الحساب: يمين أكثر داخل المساحة الحمراء
-    text_x = int(w * 0.43)
-    max_width = max(int(w * 0.35), int(w * 0.96) - text_x)
+    # 2) اسم الحساب: مزاح لليمين أكثر داخل المساحة الحمراء
+    text_x = int(w * 0.50)
+    max_width = max(int(w * 0.30), int(w * 0.96) - text_x)
     name_y = int(h * 0.43)
 
     draw_scaled_text(
