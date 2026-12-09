@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 TOKEN = os.getenv("DISCORD_TOKEN")
 WELCOME_CHANNEL_ID = 882622200442679347
-BACKGROUND_PATH = "background.jpg"
+BACKGROUND_PATH = "IMG_20261208_172118.jpg"
 
 intents = discord.Intents.default()
 intents.members = True
@@ -24,7 +24,8 @@ def make_welcome_image(avatar_bytes: bytes, username: str) -> io.BytesIO:
     mask = Image.new("L", (avatar_size, avatar_size), 0)
     draw_mask = ImageDraw.Draw(mask)
     draw_mask.ellipse((0, 0, avatar_size, avatar_size), fill=255)
-    circular_avatar = ImageOps.fit(avatar, (avatar_size, avatar_size))
+
+    circular_avatar = ImageOps.fit(avatar, (avatar_size, avatar_size), centering=(0.5, 0.5))
     circular_avatar.putalpha(mask)
 
     avatar_x = 95
@@ -60,10 +61,16 @@ async def on_member_join(member: discord.Member):
 
     avatar_asset = member.display_avatar.with_size(512)
     avatar_bytes = await avatar_asset.read()
+
     img_buffer = make_welcome_image(avatar_bytes, member.display_name)
 
     file = discord.File(fp=img_buffer, filename="welcome.png")
-    await channel.send(content=f"أهلاً بك {member.mention} في السيرفر!", file=file)
+    welcome_message = (
+        f"مرحبا بك يا {member.mention} في سيرفرنا LAC | Arab Card الاسطوري "
+        f"و انت هو الرقم {member.guild.member_count} من اعضاء السيرفر "
+        f"نتمنى لك وقتا ممتعا و زيارة ممتعة لك هنا 🔥!"
+    )
+    await channel.send(content=welcome_message, file=file)
 
 
 bot.run(TOKEN)
