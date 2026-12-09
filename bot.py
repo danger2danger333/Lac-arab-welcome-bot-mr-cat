@@ -105,7 +105,7 @@ def make_welcome_image(avatar_bytes: bytes, username: str) -> io.BytesIO:
     bg = Image.open(BACKGROUND_PATH).convert("RGBA")
     w, h = bg.size
 
-    # 1) صورة العضو: شوي تحت وشوي لليمين
+    # 1) صورة العضو: مرفوعة عن قبل وشوي لليمين
     avatar_size = int(min(w, h) * 0.365)
     avatar = Image.open(io.BytesIO(avatar_bytes)).convert("RGBA")
     avatar = ImageOps.fit(
@@ -121,8 +121,8 @@ def make_welcome_image(avatar_bytes: bytes, username: str) -> io.BytesIO:
     circular_avatar = Image.new("RGBA", (avatar_size, avatar_size), (0, 0, 0, 0))
     circular_avatar.paste(avatar, (0, 0), mask)
 
-    avatar_x = int(w * 0.052)
-    avatar_y = int(h * 0.352)
+    avatar_x = int(w * 0.068)
+    avatar_y = int(h * 0.322)
     bg.paste(circular_avatar, (avatar_x, avatar_y), circular_avatar)
 
     # 2) اسم الحساب: محافظ على موقعه الحالي الواضح
@@ -184,4 +184,3 @@ async def on_member_join(member: discord.Member):
 
 
 bot.run(TOKEN)
-    
