@@ -1,5 +1,6 @@
 import io
 import os
+import time
 import discord
 from discord.ext import commands
 from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -11,6 +12,9 @@ BACKGROUND_PATH = "IMG_20261208_172118.jpg"
 # ألوان واضحة ومتناسقة مع الخلفية
 USERNAME_COLOR = (255, 230, 60, 255)
 OUTLINE_COLOR = (12, 12, 18, 255)
+
+# لمنع إرسال الترحيب لنفس العضو مرتين خلال 15 ثانية
+recent_welcomes: dict[int, float] = {}
 
 
 def get_font_or_fallback(size: int, bold: bool = True) -> tuple[ImageFont.ImageFont, bool]:
@@ -101,7 +105,7 @@ def make_welcome_image(avatar_bytes: bytes, username: str) -> io.BytesIO:
     bg = Image.open(BACKGROUND_PATH).convert("RGBA")
     w, h = bg.size
 
-    # 1) صورة العضو: شوي يسار، شوي أصغر لتضبط داخل الدائرة
+    # 1) صورة العضو داخل الدائرة
     avatar_size = int(min(w, h) * 0.365)
     avatar = Image.open(io.BytesIO(avatar_bytes)).convert("RGBA")
     avatar = ImageOps.fit(
@@ -121,9 +125,9 @@ def make_welcome_image(avatar_bytes: bytes, username: str) -> io.BytesIO:
     avatar_y = int(h * 0.305)
     bg.paste(circular_avatar, (avatar_x, avatar_y), circular_avatar)
 
-    # 2) اسم الحساب: يسار زيادة وتحت شوي بس
-    text_x = avatar_x + avatar_size - int(w * 0.022)
-    max_width = max(int(w * 0.52), (w - int(w * 0.01)) - text_x)
+    # 2) اسم الحساب: يمين أكثر داخل المساحة الحمراء
+    text_x = avatar_x + avatar_size + int(w * 0.035)
+    max_width = max(int(w * 0.45), (w - int(w * 0.02)) - text_x)
     name_y = int(h * 0.43)
 
     draw_scaled_text(
@@ -156,6 +160,12 @@ async def on_ready():
 
 @bot.event
 async def on_member_join(member: discord.Member):
+    now = time.monotonic()
+    last_time = recent_welcomes.get(member.id, 0.0)
+    if now - last_time < 15.0:
+        return
+    recent_welcomes[member.id] = now
+
     channel = bot.get_channel(WELCOME_CHANNEL_ID)
     if channel is None:
         return
