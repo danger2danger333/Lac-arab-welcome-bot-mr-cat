@@ -101,7 +101,7 @@ def make_welcome_image(avatar_bytes: bytes, username: str) -> io.BytesIO:
     bg = Image.open(BACKGROUND_PATH).convert("RGBA")
     w, h = bg.size
 
-    # 1) صورة العضو: يسار، شوي فوق، وحجم أكبر لتملأ الدائرة
+    # 1) صورة العضو: مرفوعة شوي للأعلى ومقربة شوي لليسار
     avatar_size = int(min(w, h) * 0.39)
     avatar = Image.open(io.BytesIO(avatar_bytes)).convert("RGBA")
     avatar = ImageOps.fit(
@@ -117,14 +117,14 @@ def make_welcome_image(avatar_bytes: bytes, username: str) -> io.BytesIO:
     circular_avatar = Image.new("RGBA", (avatar_size, avatar_size), (0, 0, 0, 0))
     circular_avatar.paste(avatar, (0, 0), mask)
 
-    avatar_x = int(w * 0.015)
-    avatar_y = int(h * 0.315)
+    avatar_x = int(w * 0.008)
+    avatar_y = int(h * 0.295)
     bg.paste(circular_avatar, (avatar_x, avatar_y), circular_avatar)
 
-    # 2) اسم الحساب: يسار أكثر وحجم كبير وواضح داخل المساحة الحمراء
-    text_x = avatar_x + avatar_size + int(w * 0.005)
-    max_width = max(int(w * 0.50), (w - int(w * 0.015)) - text_x)
-    name_y = int(h * 0.43)
+    # 2) اسم الحساب: مرفوع شوي للأعلى ومزاح أكثر لليسار
+    text_x = avatar_x + avatar_size - int(w * 0.008)
+    max_width = max(int(w * 0.52), (w - int(w * 0.01)) - text_x)
+    name_y = int(h * 0.385)
 
     draw_scaled_text(
         bg,
@@ -174,3 +174,4 @@ async def on_member_join(member: discord.Member):
 
 
 bot.run(TOKEN)
+    
