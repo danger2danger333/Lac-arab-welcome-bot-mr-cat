@@ -203,7 +203,7 @@ async def clear_messages(ctx: commands.Context, amount: int):
         return
 
     if amount < 1:
-        await ctx.send("يجب عليك كتابة رقم المسح ❌", delete_after=4)
+        await ctx.send("يجب كتابة عدد الرسائل المطلوبة لتنفيذ عملية المسح ❌", delete_after=4)
         return
 
     max_allowed = 60 if is_admin(ctx.author) else 20
@@ -214,7 +214,7 @@ async def clear_messages(ctx: commands.Context, amount: int):
 
     deleted = await ctx.channel.purge(limit=amount + 1)
     count = max(0, len(deleted) - 1)
-    await ctx.send(f"🧹 تم مسح **{count}** رسالة.", delete_after=4)
+    await ctx.send(f" تم مسح **{count}** رسالة ✅ ", delete_after=4)
 
 
 @clear_messages.error
