@@ -153,9 +153,6 @@ intents.message_content = True
 bot = commands.Bot(command_prefix=["!","#"], intents=intents)
 
 
-@bot.event
-async def on_ready():
-    print(f"Logged in as {bot.user}")
 
 
 @bot.event
@@ -169,7 +166,14 @@ async def on_member_join(member: discord.Member):
     channel = bot.get_channel(WELCOME_CHANNEL_ID)
     if channel is None:
         return
-
+@bot.event
+async def on_ready():
+    try:
+        synced = await bot.tree.sync()
+        print(f"Logged in as {bot.user} | Synced {len(synced)} slash commands")
+    except Exception as e:
+        print(f"Logged in as {bot.user} | Sync error: {e}")
+        
     avatar_asset = member.display_avatar.with_size(512)
     avatar_bytes = await avatar_asset.read()
     img_buffer = make_welcome_image(avatar_bytes, member.display_name)
@@ -203,7 +207,7 @@ async def clear_messages(ctx: commands.Context, amount: int):
         return
 
     if amount < 1:
-        await ctx.send("يجب كتابة عدد الرسائل المطلوبة لتنفيذ عملية المسح ❌", delete_after=4)
+        await ctx.send("يرجى كتابة عدد الرسائل المطلوبة لتنفيذ عملية المسح ❌", delete_after=4)
         return
 
     max_allowed = 60 if is_admin(ctx.author) else 20
@@ -217,10 +221,40 @@ async def clear_messages(ctx: commands.Context, amount: int):
     await ctx.send(f" تم مسح **{count}** رسالة ✅ ", delete_after=4)
 
 
+
+
 @clear_messages.error
 async def clear_error(ctx: commands.Context, error):
     if isinstance(error, (commands.MissingRequiredArgument, commands.BadArgument)):
         await ctx.send(" يرجى كتابة عدد الرسائل المطلوبة لتنفيذ عملية المسح  ❌", delete_after=4)
 
+@bot.tree.command(name="clear", description="مسح عدد من الرسائل في هذا الروم")
+async def slash_clear(interaction: discord.Interaction, amount: int):
+    if not isinstance(interaction.user, discord.Member) or not isinstance(interaction.channel, discord.abc.GuildChannel):
+        return
+
+    if not can_clear_in_channel(interaction.user, interaction.channel):
+        await interaction.response.send_message(
+            " لا تملك الصلاحية لتنفيذ هذا الأمر ❌ ",
+            ephemeral=True,
+        )
+        return
+
+    if amount < 1:
+        await interaction.response.send_message(" يرجى كتابة عدد الرسائل المطلوبة لتنفيذ عملية المسح ❌", ephemeral=True)
+        return
+
+    max_allowed = 60 if is_admin(interaction.user) else 20
+    if amount > max_allowed:
+        role_label = "الأدمن" if is_admin(interaction.user) else "صلاحيتك في هذا الروم"
+        await interaction.response.send_message(
+            f"❌ أقصى حد للمسح لـ {role_label} هو **{max_allowed}** رسالة.",
+            ephemeral=True,
+        )
+        return
+
+    await interaction.response.defer(ephemeral=True)
+    deleted = await interaction.channel.purge(limit=amount)
+    await interaction.followup.send(f" تم مسح **{len(deleted)}** رسالة ✅ ", ephemeral=True)
 
 bot.run(TOKEN)
