@@ -174,6 +174,7 @@ async def on_ready():
     except Exception as e:
         print(f"Logged in as {bot.user} | Sync error: {e}")
         
+        
     avatar_asset = member.display_avatar.with_size(512)
     avatar_bytes = await avatar_asset.read()
     img_buffer = make_welcome_image(avatar_bytes, member.display_name)
