@@ -153,7 +153,7 @@ intents.message_content = True
 bot = commands.Bot(command_prefix=["!","#"], intents=intents)
 
 
-
+on_ready
 
 @bot.event
 async def on_member_join(member: discord.Member):
@@ -175,7 +175,7 @@ async def on_ready():
         print(f"Logged in as {bot.user} | Sync error: {e}")
         
         
-        
+               
         
     avatar_asset = member.display_avatar.with_size(512)
     avatar_bytes = await avatar_asset.read()
@@ -222,7 +222,6 @@ async def clear_messages(ctx: commands.Context, amount: int):
     deleted = await ctx.channel.purge(limit=amount + 1)
     count = max(0, len(deleted) - 1)
     await ctx.send(f" تم مسح **{count}** رسالة ✅ ", delete_after=4)
-
 
 @clear_messages.error
 async def clear_error(ctx: commands.Context, error):
