@@ -175,6 +175,7 @@ async def on_ready():
         print(f"Logged in as {bot.user} | Sync error: {e}")
         
         
+        
     avatar_asset = member.display_avatar.with_size(512)
     avatar_bytes = await avatar_asset.read()
     img_buffer = make_welcome_image(avatar_bytes, member.display_name)
@@ -220,8 +221,6 @@ async def clear_messages(ctx: commands.Context, amount: int):
     deleted = await ctx.channel.purge(limit=amount + 1)
     count = max(0, len(deleted) - 1)
     await ctx.send(f" تم مسح **{count}** رسالة ✅ ", delete_after=4)
-
-
 
 
 @clear_messages.error
