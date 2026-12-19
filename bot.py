@@ -153,7 +153,14 @@ intents.message_content = True
 bot = commands.Bot(command_prefix=["!","#"], intents=intents)
 
 
-on_ready
+@bot.event
+async def on_ready():
+    try:
+        synced = await bot.tree.sync()
+        print(f"Logged in as {bot.user} | Synced {len(synced)} slash commands")
+    except Exception as e:
+        print(f"Logged in as {bot.user} | Sync error: {e}")
+        
 
 @bot.event
 async def on_member_join(member: discord.Member):
@@ -166,13 +173,7 @@ async def on_member_join(member: discord.Member):
     channel = bot.get_channel(WELCOME_CHANNEL_ID)
     if channel is None:
         return
-@bot.event
-async def on_ready():
-    try:
-        synced = await bot.tree.sync()
-        print(f"Logged in as {bot.user} | Synced {len(synced)} slash commands")
-    except Exception as e:
-        print(f"Logged in as {bot.user} | Sync error: {e}")
+
         
         
                
