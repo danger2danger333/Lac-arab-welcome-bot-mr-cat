@@ -182,5 +182,45 @@ async def on_member_join(member: discord.Member):
     )
     await channel.send(content=welcome_message, file=file)
 
+def is_admin(member: discord.Member) -> bool:
+    return member.guild_permissions.administrator
+
+
+def can_clear_in_channel(member: discord.Member, channel: discord.abc.GuildChannel) -> bool:
+    if is_admin(member):
+        return True
+    perms = channel.permissions_for(member)
+    return bool(perms.manage_messages)
+
+
+@bot.command(name="clear", aliases=["c", "مسح"])
+async def clear_messages(ctx: commands.Context, amount: int):
+    if not isinstance(ctx.author, discord.Member) or not isinstance(ctx.channel, discord.abc.GuildChannel):
+        return
+
+    if not can_clear_in_channel(ctx.author, ctx.channel):
+        await ctx.send("❌ هذا الأمر مخصص للأدمن أو لمن يملك صلاحية المسح في هذا الروم.", delete_after=4)
+        return
+
+    if amount < 1:
+        await ctx.send("يجب عليك كتابة رقم المسح ❌", delete_after=4)
+        return
+
+    max_allowed = 60 if is_admin(ctx.author) else 20
+    if amount > max_allowed:
+        role_label = "الأدمن" if is_admin(ctx.author) else "صلاحيتك في هذا الروم"
+        await ctx.send(f"❌ أقصى حد للمسح لـ {role_label} هو **{max_allowed}** رسالة.", delete_after=5)
+        return
+
+    deleted = await ctx.channel.purge(limit=amount + 1)
+    count = max(0, len(deleted) - 1)
+    await ctx.send(f"🧹 تم مسح **{count}** رسالة.", delete_after=4)
+
+
+@clear_messages.error
+async def clear_error(ctx: commands.Context, error):
+    if isinstance(error, (commands.MissingRequiredArgument, commands.BadArgument)):
+        await ctx.send("يجب عليك كتابة رقم المسح ❌", delete_after=4)
+
 
 bot.run(TOKEN)
