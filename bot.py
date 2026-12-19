@@ -228,7 +228,7 @@ async def clear_error(ctx: commands.Context, error):
     if isinstance(error, (commands.MissingRequiredArgument, commands.BadArgument)):
         await ctx.send(" يرجى كتابة عدد الرسائل المطلوبة لتنفيذ عملية المسح  ❌", delete_after=4)
 
-@bot.tree.command(name="clear", description="مسح عدد من الرسائل في هذا الروم")
+@bot.tree.command(name="clear", description="Delete a group of messages using this command")
 async def slash_clear(interaction: discord.Interaction, amount: int):
     if not isinstance(interaction.user, discord.Member) or not isinstance(interaction.channel, discord.abc.GuildChannel):
         return
