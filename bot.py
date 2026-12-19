@@ -220,7 +220,7 @@ async def clear_messages(ctx: commands.Context, amount: int):
 @clear_messages.error
 async def clear_error(ctx: commands.Context, error):
     if isinstance(error, (commands.MissingRequiredArgument, commands.BadArgument)):
-        await ctx.send(" يجب كتابة عدد المسح المطلوب  ❌", delete_after=4)
+        await ctx.send(" يجب كتابة عدد الرسائل المطلوبة للمسح  ❌", delete_after=4)
 
 
 bot.run(TOKEN)
