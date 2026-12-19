@@ -199,7 +199,7 @@ async def clear_messages(ctx: commands.Context, amount: int):
         return
 
     if not can_clear_in_channel(ctx.author, ctx.channel):
-        await ctx.send("❌ هذا الأمر مخصص للأدمن أو لمن يملك صلاحية المسح في هذا الروم.", delete_after=4)
+        await ctx.send("❌ لا تملك الصلاحية لتنفيذ هذا الامر .", delete_after=4)
         return
 
     if amount < 1:
