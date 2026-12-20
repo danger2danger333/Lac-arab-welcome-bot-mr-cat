@@ -316,7 +316,7 @@ async def execute_ban(
 
     try:
         await guild.ban(target, reason=reason)
-        return f"تم حظر {target} من السيرفر ✈️"
+        return f" تم حظر {target} من السيرفر ✈️"
     except (discord.Forbidden, discord.HTTPException):
         return "لا تمتلك صلاحيات لحظر هذا العضو ❌"
 
