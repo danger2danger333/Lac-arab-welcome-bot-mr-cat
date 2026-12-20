@@ -325,15 +325,14 @@ async def prefix_ban(ctx: commands.Context, member: discord.Member | None = None
     if ctx.guild is None or not isinstance(ctx.author, discord.Member):
         return
     if member is None:
-        await ctx.send("يرجى تحديد العضو المطلوب لتنفيذ الامر ❕")
+        await ctx.reply("يرجى تحديد العضو المطلوب لتنفيذ الامر ❕", mention_author=False)
         return
     msg = await execute_ban(ctx.guild, ctx.author, member, reason)
-    await ctx.send(msg)
+    await ctx.reply(msg, mention_author=False)
 
 @prefix_ban.error
 async def prefix_ban_error(ctx: commands.Context, error: commands.CommandError):
     if isinstance(error, (commands.MissingRequiredArgument, commands.BadArgument)):
-        await ctx.send("يرجى تحديد العضو المطلوب لتنفيذ الامر ❕")
-
+        await ctx.reply("يرجى تحديد العضو المطلوب لتنفيذ الامر ❕", mention_author=False)
 
 bot.run(TOKEN)
