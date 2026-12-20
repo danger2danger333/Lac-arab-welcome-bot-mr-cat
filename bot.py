@@ -339,6 +339,7 @@ async def slash_ban(interaction: discord.Interaction, member: discord.Member, re
     if interaction.guild is None or not isinstance(interaction.user, discord.Member):
         return
     msg = await execute_ban(interaction.guild, interaction.user, member, reason)
-    await interaction.response.send_message(msg)
+    await interaction.response.send_message(msg, ephemeral=True)
+    
     
 bot.run(TOKEN)
