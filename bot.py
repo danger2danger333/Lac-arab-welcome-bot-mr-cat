@@ -146,7 +146,6 @@ def make_welcome_image(avatar_bytes: bytes, username: str) -> io.BytesIO:
     output.seek(0)
     return output
 
-
 intents = discord.Intents.default()
 intents.members = True
 intents.message_content = True
@@ -257,5 +256,82 @@ async def slash_clear(interaction: discord.Interaction, amount: int):
     await interaction.response.defer(ephemeral=True)
     deleted = await interaction.channel.purge(limit=amount)
     await interaction.followup.send(f" تم مسح **{len(deleted)}** رسالة ✅ ", ephemeral=True)
+GUARD_ROLE_ID = 1550683328082870323
+GUARD_DAILY_BAN_LIMIT = 3
+BAN_WINDOW_SECONDS = 86400
+
+# (guild_id, user_id) -> [window_start_monotonic, count]
+guard_ban_usage: dict[tuple[int, int], list[float]] = {}
+
+def has_guard_role(member: discord.Member) -> bool:
+    return any(role.id == GUARD_ROLE_ID for role in member.roles)
+
+def can_use_ban(member: discord.Member) -> bool:
+    return is_admin(member) or member.guild_permissions.ban_members or has_guard_role(member)
+
+def consume_guard_ban_quota(guild_id: int, member: discord.Member) -> bool:
+    if is_admin(member) or member.guild_permissions.ban_members:
+        return True
+    if not has_guard_role(member):
+        return False
+
+    now = time.monotonic()
+    key = (guild_id, member.id)
+    entry = guard_ban_usage.get(key)
+
+    if entry is None or (now - entry[0]) >= BAN_WINDOW_SECONDS:
+        guard_ban_usage[key] = [now, 1]
+        return True
+
+    if entry[1] >= GUARD_DAILY_BAN_LIMIT:
+        return False
+
+    entry[1] += 1
+    return True
+
+async def execute_ban(
+    guild: discord.Guild,
+    executor: discord.Member,
+    target: discord.Member | discord.User,
+    reason: str | None = None,
+) -> str:
+    if not can_use_ban(executor):
+        return "لا تملك الصلاحية لتنفيذ هذا الأمر ❌"
+
+    if isinstance(target, discord.Member):
+        if target.id == guild.owner_id or target.id == guild.me.id:
+            return "لا تمتلك صلاحيات لحظر هذا العضو ❌"
+        if not is_admin(executor) and executor.top_role <= target.top_role:
+            return "لا تمتلك صلاحيات لحظر هذا العضو ❌"
+        if guild.me.top_role <= target.top_role:
+            return "لا تمتلك صلاحيات لحظر هذا العضو ❌"
+
+    is_guard_only = (
+        not is_admin(executor)
+        and not executor.guild_permissions.ban_members
+        and has_guard_role(executor)
+    )
+    if is_guard_only and not consume_guard_ban_quota(guild.id, executor):
+        return "لا يمكنك الحظر لتجاوز الحد الاقصى ❌"
+
+    try:
+        await guild.ban(target, reason=reason)
+        return f"تم حظر {target} من السيرفر ✈️"
+    except (discord.Forbidden, discord.HTTPException):
+        return "لا تمتلك صلاحيات لحظر هذا العضو ❌"
+
+@bot.command(name="ban", aliases=["باند", "موت", "حظر"])
+async def prefix_ban(ctx: commands.Context, member: discord.Member, *, reason: str | None = None):
+    if ctx.guild is None or not isinstance(ctx.author, discord.Member):
+        return
+    msg = await execute_ban(ctx.guild, ctx.author, member, reason)
+    await ctx.send(msg)
+
+@bot.tree.command(name="ban", description="حظر عضو من السيرفر")
+async def slash_ban(interaction: discord.Interaction, member: discord.Member, reason: str | None = None):
+    if interaction.guild is None or not isinstance(interaction.user, discord.Member):
+        return
+    msg = await execute_ban(interaction.guild, interaction.user, member, reason)
+    await interaction.response.send_message(msg)
 
 bot.run(TOKEN)
