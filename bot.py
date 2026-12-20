@@ -321,17 +321,19 @@ async def execute_ban(
         return "لا تمتلك صلاحيات لحظر هذا العضو ❌"
 
 @bot.command(name="ban", aliases=["باند", "موت", "حظر"])
-async def prefix_ban(ctx: commands.Context, member: discord.Member, *, reason: str | None = None):
+async def prefix_ban(ctx: commands.Context, member: discord.Member | None = None, *, reason: str | None = None):
     if ctx.guild is None or not isinstance(ctx.author, discord.Member):
+        return
+    if member is None:
+        await ctx.send("يرجى تحديد العضو المطلوب لتنفيذ الامر ❕")
         return
     msg = await execute_ban(ctx.guild, ctx.author, member, reason)
     await ctx.send(msg)
 
-@bot.tree.command(name="ban", description=" Ban a member from the server during this command    ")
-async def slash_ban(interaction: discord.Interaction, member: discord.Member, reason: str | None = None):
-    if interaction.guild is None or not isinstance(interaction.user, discord.Member):
-        return
-    msg = await execute_ban(interaction.guild, interaction.user, member, reason)
-    await interaction.response.send_message(msg)
+@prefix_ban.error
+async def prefix_ban_error(ctx: commands.Context, error: commands.CommandError):
+    if isinstance(error, (commands.MissingRequiredArgument, commands.BadArgument)):
+        await ctx.send("يرجى تحديد العضو المطلوب لتنفيذ الامر ❕")
+
 
 bot.run(TOKEN)
