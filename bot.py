@@ -342,4 +342,5 @@ async def slash_ban(interaction: discord.Interaction, member: discord.Member, re
     await interaction.response.send_message(msg, ephemeral=True)
     
     
+    
 bot.run(TOKEN)
