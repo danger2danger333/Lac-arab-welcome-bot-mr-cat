@@ -296,15 +296,15 @@ async def execute_ban(
     reason: str | None = None,
 ) -> str:
     if not can_use_ban(executor):
-        return "لا تملك الصلاحية لتنفيذ هذا الأمر ❌"
+        return "لا تمتلك الصلاحية لتنفيذ هذا الأمر ❌"
 
     if isinstance(target, discord.Member):
         if target.id == guild.owner_id or target.id == guild.me.id:
-            return "لا تمتلك صلاحيات لحظر هذا العضو ❌"
+            return "لا تمتلك الصلاحية لحظر هذا المستخدم ❌"
         if not is_admin(executor) and executor.top_role <= target.top_role:
-            return "لا تمتلك صلاحيات لحظر هذا العضو ❌"
+            return "لا تمتلك الصلاحية لحظر هذا المستخدم ❌"
         if guild.me.top_role <= target.top_role:
-            return "لا تمتلك صلاحيات لحظر هذا العضو ❌"
+            return "لا تمتلك الصلاحية لحظر هذا المستخدم ❌"
 
     is_guard_only = (
         not is_admin(executor)
@@ -312,20 +312,20 @@ async def execute_ban(
         and has_guard_role(executor)
     )
     if is_guard_only and not consume_guard_ban_quota(guild.id, executor):
-        return "لا يمكنك الحظر لتجاوز الحد الاقصى ❌"
+        return "لا يمكنك الحظر لتجاوزك للحد الأقصى ❌"
 
     try:
         await guild.ban(target, reason=reason)
         return f" تم حظر {target} من السيرفر ✈️"
     except (discord.Forbidden, discord.HTTPException):
-        return "لا تمتلك صلاحيات لحظر هذا العضو ❌"
+        return "لا تمتلك الصلاحية لحظر هذا العضو ❌"
 
 @bot.command(name="ban", aliases=["باند", "موت", "حظر"])
 async def prefix_ban(ctx: commands.Context, member: discord.Member | None = None, *, reason: str | None = None):
     if ctx.guild is None or not isinstance(ctx.author, discord.Member):
         return
     if member is None:
-        await ctx.reply("يرجى تحديد العضو المطلوب لتنفيذ الامر ❕", mention_author=False)
+        await ctx.reply("يرجى تحديد العضو المطلوب لتنفيذ هذا الامر⚠️", mention_author=False)
         return
     msg = await execute_ban(ctx.guild, ctx.author, member, reason)
     await ctx.reply(msg, mention_author=False)
