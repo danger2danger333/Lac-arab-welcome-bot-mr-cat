@@ -341,6 +341,120 @@ async def slash_ban(interaction: discord.Interaction, member: discord.Member, re
     msg = await execute_ban(interaction.guild, interaction.user, member, reason)
     await interaction.response.send_message(msg, ephemeral=True)
     
+ADVANCED_ADMIN_ROLE_ID = 1584750617677529088
+GUARD_DAILY_UNBAN_LIMIT = 3
+ADVANCED_ADMIN_DAILY_UNBAN_LIMIT = 4
+UNBAN_WINDOW_SECONDS = 86400  # 24 ساعة
+
+unban_usage: dict[tuple[int, int], list[float]] = {}
+
+
+def has_advanced_admin_role(member: discord.Member) -> bool:
+    return any(role.id == ADVANCED_ADMIN_ROLE_ID for role in member.roles)
+
+
+def has_unlimited_unban_permission(member: discord.Member) -> bool:
+    perms = member.guild_permissions
+    return is_admin(member) or perms.administrator or perms.ban_members
+
+
+def get_unban_limit(member: discord.Member) -> int | None:
+    """ترجع الحد اليومي لإزالة الحظر، أو None إذا كان غير مسموح."""
+    if has_advanced_admin_role(member):
+        return ADVANCED_ADMIN_DAILY_UNBAN_LIMIT
+    if has_guard_role(member):
+        return GUARD_DAILY_UNBAN_LIMIT
+    return None
+
+
+def consume_unban_quota(guild_id: int, member: discord.Member) -> bool:
+    if has_unlimited_unban_permission(member):
+        return True
+
+    limit = get_unban_limit(member)
+    if limit is None:
+        return False
+
+    now = time.monotonic()
+    key = (guild_id, member.id)
+    entry = unban_usage.get(key)
+
+    if entry is None or (now - entry[0]) >= UNBAN_WINDOW_SECONDS:
+        unban_usage[key] = [now, 1]
+        return True
+
+    if entry[1] >= limit:
+        return False
+
+    entry[1] += 1
+    return True
+
+
+async def execute_unban(
+    guild: discord.Guild,
+    executor: discord.Member,
+    target_query: str,
+) -> str:
+    unlimited = has_unlimited_unban_permission(executor)
+    limit = get_unban_limit(executor)
+
+    if not unlimited and limit is None:
+        return "لا تمتلك الصلاحية لتنفيذ هذا الأمر ❌"
+
+    cleaned = target_query.strip().lstrip("@")
+    target_user: discord.User | None = None
+
+    try:
+        if cleaned.isdigit():
+            target_id = int(cleaned)
+            async for ban_entry in guild.bans(limit=None):
+                if ban_entry.user.id == target_id:
+                    target_user = ban_entry.user
+                    break
+        else:
+            q_lower = cleaned.lower()
+            async for ban_entry in guild.bans(limit=None):
+                user = ban_entry.user
+                if (
+                    user.name.lower() == q_lower
+                    or str(user).lower() == q_lower
+                    or (user.global_name and user.global_name.lower() == q_lower)
+                ):
+                    target_user = user
+                    break
+
+        if target_user is None:
+            return "يرجى تحديد مُعرف المحظور لإزالة الحظر ⚠️"
+
+        if not unlimited and not consume_unban_quota(guild.id, executor):
+            return "لا يمكنك إزالة الحظر لتجاوز الحد الأقصى ❌"
+
+        await guild.unban(target_user)
+        return f"تم ازالة الحظر من {target_user.name} بنجاح ✅"
+    except (discord.Forbidden, discord.HTTPException):
+        return "لا تمتلك الصلاحية لتنفيذ هذا الأمر ❌"
+
+
+@bot.command(name="unban", aliases=["مسكين", "انعاش"])
+async def prefix_unban(ctx: commands.Context, *, target: str | None = None):
+    if ctx.guild is None or not isinstance(ctx.author, discord.Member):
+        return
+    if not target or not target.strip():
+        await ctx.reply("يرجى تحديد مُعرف المحظور لإزالة الحظر ⚠️", mention_author=False)
+        return
+    msg = await execute_unban(ctx.guild, ctx.author, target)
+    await ctx.reply(msg, mention_author=False)
+
+
+@bot.tree.command(name="unban", description="Banned users will be unbanned using this command")
+async def slash_unban(interaction: discord.Interaction, user: str):
+    if interaction.guild is None or not isinstance(interaction.user, discord.Member):
+        return
+    if not user or not user.strip():
+        await interaction.response.send_message("يرجى تحديد مُعرف المحظور لإزالة الحظر ⚠️", ephemeral=True)
+        return
+    msg = await execute_unban(interaction.guild, interaction.user, user)
+    await interaction.response.send_message(msg, ephemeral=True)
     
     
 bot.run(TOKEN)
