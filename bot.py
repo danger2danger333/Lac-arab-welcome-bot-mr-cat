@@ -446,8 +446,7 @@ async def prefix_unban(ctx: commands.Context, *, target: str | None = None):
     await ctx.reply(msg, mention_author=False)
 
 
-@bot.tree.command(name="unban", description=" Unban from banned users using this command
-")
+@bot.tree.command(name="unban", description=" Unban from banned users using this command")
 async def slash_unban(interaction: discord.Interaction, user: str):
     if interaction.guild is None or not isinstance(interaction.user, discord.Member):
         return
